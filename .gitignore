@@ -1,0 +1,24 @@
+# Secrets and local credentials — never commit
+.env
+.env.*
+!.env.example
+*.pem
+id_rsa
+.key
+*.key
+authorized_key.json
+*.key.json
+123.sh
+
+# Terraform local/cache/state
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+*.tgz
+
+# IDE
+.vscode/

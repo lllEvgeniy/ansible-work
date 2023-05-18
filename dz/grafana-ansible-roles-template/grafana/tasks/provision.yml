@@ -1,0 +1,37 @@
+- name: Create influxdb datasource
+  grafana_datasource:
+    name: "localhost-influxdb"
+    grafana_url: http://{{ ansible_host }}:3000
+    grafana_user: "{{ grafana_admin }}"
+    grafana_password: "{{ grafana_password }}"
+    org_id: "1"
+    ds_type: "influxdb"
+    ds_url: "http://localhost:8086"
+    is_default: true
+    uid: "P39F8580EFE7"
+
+    additional_json_data:
+      version: "Flux"
+      organization: "{{ influx_org }}"
+      defaultBucket: "{{ influx_bucket }}"
+      httpMode: "POST"
+    additional_secure_json_data:
+      token: "{{ influx_token }}"
+  timeout: 60
+
+- name: Copy dashboard file
+  copy:
+    src: "files/server-dashboard.json"
+    dest: "/tmp/server-dashboard.json"
+    mode: "0644"
+
+- name: Import Grafana dashboard
+  grafana_dashboard:
+    grafana_url: http://{{ ansible_host }}:3000
+    grafana_user: "{{ grafana_admin }}"
+    grafana_password: "{{ grafana_password }}"
+    state: present
+    commit_message: Updated by ansible
+    overwrite: true
+    path: /tmp/server-dashboard.json
+  timeout: 60

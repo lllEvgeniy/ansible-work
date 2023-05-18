@@ -1,0 +1,6 @@
+---
+- name: restart influxdb
+  systemd_service:
+    name: influxdb
+    state: restarted
+    enabled: yes

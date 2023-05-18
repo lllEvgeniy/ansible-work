@@ -1,0 +1,59 @@
+---
+- name: Grafana installing
+  block:
+  - name: Check if Grafana installed
+    command: which grafana-server
+    register: grafana_installed
+    changed_when: false
+    failed_when: false
+
+  - name: Install Grafana package
+    apt:
+      update_cache: yes
+      deb: https://dl.grafana.com/oss/release/grafana_{{ grafana_version }}_amd64.deb
+    when: grafana_installed.rc == 1 and ansible_os_family == "Debian"
+    timeout: 60
+
+  - name: Start Grafana after install
+    systemd_service:
+      name: grafana-server
+      state: started
+      enabled: yes
+    when: grafana_installed.rc == 1 and ansible_os_family == "Debian"
+    timeout: 60
+
+  rescue:
+  - name: Install error
+    debug:
+      msg: "Grafana installing error"
+
+- name: Template Grafana config
+  template:
+    src: templates/grafana.ini.j2
+    dest: /etc/grafana/grafana.ini
+    owner: root
+    group: grafana
+    mode: '0640'
+  notify:
+    - Enable and start Grafana service
+
+- name: Restart Grafana if it need before provision
+  meta:
+    flush_handlers
+
+- name: Wait for Grafana API to be accessible from control machine
+  uri:
+    url: "http://{{ ansible_host }}:3000/api/health"
+    method: GET
+    status_code: [200]
+  register: grafana_api_health
+  until: grafana_api_health.status is defined and grafana_api_health.status == 200
+  retries: 30
+  delay: 2
+  failed_when: false
+  when: grafana_provison | default(false) | bool
+
+- name: Provision block
+  block:
+  - include_tasks: provision.yml
+  when: grafana_provison | default(false) | bool

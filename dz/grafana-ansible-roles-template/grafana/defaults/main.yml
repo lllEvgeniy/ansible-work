@@ -1,0 +1,7 @@
+---
+grafana_version: 12.1.0
+grafana_admin: super-admin
+grafana_password: default-pass
+grafana_databasepath: grafana.db
+grafana_provison: true
+influx_token: secure-token

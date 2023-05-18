@@ -1,0 +1,153 @@
+---
+- name: Installation block
+  block:
+  - name: Add InfluxDB repository key
+    apt_key:
+      url: "https://repos.influxdata.com/influxdata-archive.key"
+      state: present
+ 
+  - name: Add InfluxDB repository
+    apt_repository:
+      repo: "deb https://repos.influxdata.com/debian stable main"
+      state: present
+      filename: influxdata
+    timeout: 60
+
+  - name: Remove broken InfluxDB installation
+    apt:
+      name: influxdb2
+      state: absent
+      purge: yes
+    failed_when: false
+    changed_when: false
+    when: ansible_os_family == "Debian"
+
+  - name: Install InfluxDB
+    apt:
+      name: influxdb2
+      update_cache: yes
+      state: present
+    timeout: 60
+    when: ansible_os_family == "Debian"
+
+  - name: Create data directory
+    file:
+      path: /var/lib/influxdb
+      state: directory
+      owner: influxdb
+      group: influxdb
+      mode: 0755
+  when: ansible_os_family == "Debian"
+
+- name: Check if InfluxDB systemd unit exists
+  stat:
+    path: "{{ item }}"
+  register: influxdb_systemd_unit_check
+  loop:
+    - /lib/systemd/system/influxdb.service
+    - /etc/systemd/system/influxdb.service
+  when: ansible_os_family == "Debian"
+  changed_when: false
+
+- name: Set fact if InfluxDB systemd unit exists
+  set_fact:
+    influxdb_unit_exists: "{{ influxdb_systemd_unit_check.results | selectattr('stat.exists', 'equalto', true) | list | length > 0 }}"
+  when: ansible_os_family == "Debian"
+
+- name: Find InfluxDB binary
+  find:
+    paths: /usr
+    patterns: influxd
+    file_type: file
+  register: influxd_binary
+  when: 
+    - ansible_os_family == "Debian"
+    - not (influxdb_unit_exists | default(false))
+
+- name: Create InfluxDB systemd unit file
+  ansible.builtin.copy:
+    content: |
+      [Unit]
+      Description=InfluxDB v2
+      After=network.target
+
+      [Service]
+      User=influxdb
+      Group=influxdb
+      ExecStart={{ influxd_binary.files[0].path if (influxd_binary.files | length > 0) else '/usr/bin/influxd' }}
+      Environment="INFLUXD_ENGINE_PATH=/var/lib/influxdb/engine"
+      Environment="INFLUXD_BOLT_PATH=/var/lib/influxdb/influxd.bolt"
+      Environment="INFLUXD_HTTP_BIND_ADDRESS=:8086"
+      Restart=always
+      RestartSec=5
+
+      [Install]
+      WantedBy=multi-user.target
+    dest: /etc/systemd/system/influxdb.service
+    mode: '0644'
+  register: influxdb_unit_created
+  when: 
+    - ansible_os_family == "Debian"
+    - not (influxdb_unit_exists | default(false))
+  notify: restart influxdb
+
+- name: Reload systemd daemon
+  command: systemctl daemon-reload
+  when: 
+    - ansible_os_family == "Debian"
+    - influxdb_unit_created.changed | default(false)
+
+- name: Start and enable InfluxDB service
+  systemd_service:
+    name: influxdb
+    state: started
+    enabled: yes
+    daemon_reload: yes
+  when: ansible_os_family == "Debian"
+
+- name: Wait for InfluxDB to be ready
+  uri:
+    url: "http://{{ influx_ip | default('localhost') }}:8086/health"
+    method: GET
+    status_code: [200]
+  register: influxdb_health
+  until: influxdb_health.status is defined and influxdb_health.status == 200
+  retries: 30
+  delay: 2
+  failed_when: false
+  when: not ansible_check_mode
+
+#
+# Задание 3
+#
+- name: Check if InfluxDB is already set up
+  uri:
+    url: "http://{{ influx_ip | default('localhost') }}:8086/api/v2/setup"
+    method: GET
+    status_code: [200, 404]
+  register: influxdb_setup_check
+  changed_when: false
+  failed_when: influxdb_setup_check.status not in [200, 404]
+  when: not ansible_check_mode
+
+- name: Provision influx
+  command: >
+    influx setup
+    --username {{ influx_username }}
+    --password '{{ influx_password }}'
+    --org '{{ influx_org }}'
+    --bucket '{{ influx_bucket }}'
+    --retention 1h
+    --token '{{ influx_token }}'
+    --force
+  register: influxdb_provision
+  when: 
+    - not ansible_check_mode
+    - influxdb_setup_check.status is defined
+    - influxdb_setup_check.status == 404
+  changed_when: influxdb_provision.rc == 0
+  failed_when: >
+    influxdb_provision.rc != 0
+    and 'already been set up' not in (influxdb_provision.stderr | default(''))
+    and 'Error: config name is required' not in (influxdb_provision.stderr | default(''))
+

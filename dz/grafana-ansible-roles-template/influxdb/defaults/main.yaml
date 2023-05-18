@@ -1,0 +1,6 @@
+---
+influx_username: practicum-user
+influx_password: secure-password
+influx_org: practicum
+influx_bucket: telegraf
+influx_token: secure-token

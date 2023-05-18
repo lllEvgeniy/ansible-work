@@ -1,0 +1,4 @@
+influx_token: secure-token
+influx_org: practicum
+influx_bucket: telegraf
+influx_ip: localhost

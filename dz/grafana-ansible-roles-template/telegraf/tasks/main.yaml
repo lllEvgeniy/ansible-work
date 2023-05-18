@@ -1,0 +1,40 @@
+---
+- name: Installation block
+  block:
+  - name: Install Telegraf GPG key
+    apt_key:
+      url: "https://repos.influxdata.com/influxdata-archive_compat.key"
+      state: present
+
+  - name: Add Telegraf repository
+    apt_repository:
+      repo: "deb https://repos.influxdata.com/debian stable stable"
+      state: present
+      filename: influxdata
+    timeout: 60
+
+  - name: Install Telegraf
+    ansible.builtin.apt:
+      name: telegraf
+      update_cache: yes
+    notify: restart telegraf
+    timeout: 60
+
+  - name: Create Telegraf configuration directory
+    file:
+      path: /etc/telegraf/telegraf.d
+      state: directory
+      owner: root
+      group: root
+      mode: 0755
+
+  - name: Configure Telegraf
+    template:
+      src: templates/telegraf.conf.j2
+      dest: /etc/telegraf/telegraf.conf
+      owner: root
+      group: root
+      mode: 0644
+    notify: restart telegraf
+
+  when: ansible_os_family == "Debian"

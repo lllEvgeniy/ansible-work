@@ -1,0 +1,8 @@
+all:
+  children:
+    practicum_servers:
+      hosts:
+        first_server:
+          ansible_host: 158.160.35.235
+        second_server:
+          ansible_host: 89.169.161.101

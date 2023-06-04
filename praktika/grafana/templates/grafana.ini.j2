@@ -1,0 +1,23 @@
+[security]
+# В фигурных скобках указывается имя переменной, которая будет подставляться в значение
+admin_user = {{ grafana_admin }}
+admin_password = {{ grafana_password }}
+
+[database]
+path = {{ grafana_databasepath }}
+
+[log]
+level = {% if env_type == "production" %}debug{% else %}info{% endif %}
+mode = {{ log_mode | default("file") }}
+{% if log_mode | default("file") == "file" %}
+logs_path = {{ logs_path | default("/var/log/grafana") }}
+log_file_name = {{ log_file_name | default("grafana.log") }}
+max_lines = {{ max_lines | default(1000000) }}
+max_size = {{ max_size | default(10485760) }}
+daily_rotate = {{ daily_rotate | default(true) }}
+max_days = {{ max_days | default(7) }}
+{% elif log_mode == "syslog" %}
+syslog_address = {{ syslog_address | default("localhost:514") }}
+syslog_facility = {{ syslog_facility | default("local0") }}
+syslog_format = {{ syslog_format | default("text") }}
+{% endif %}

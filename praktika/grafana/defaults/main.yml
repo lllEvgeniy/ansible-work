@@ -1,0 +1,20 @@
+---
+# defaults file for grafana
+grafana_version: 12.1.0
+grafana_admin: super-admin
+# Значение пароля по умолчанию, которое мы переопределим в дальнейшем
+grafana_password: default-pass
+grafana_databasepath: grafananew2.db
+
+# Переменные для секции [log]
+env_type: development
+log_mode: file
+logs_path: /var/log/grafana
+log_file_name: grafana.log
+max_lines: 1000000
+max_size: 10485760
+daily_rotate: true
+max_days: 7
+syslog_address: localhost:514
+syslog_facility: local0
+syslog_format: text

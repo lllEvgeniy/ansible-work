@@ -1,0 +1,12 @@
+- name: Install and configure Grafana
+  hosts: practicum_servers
+  become: true
+  vars_files:
+    - secrets.yml
+  # Новая директива, где указаны пути до вызываемых ролей
+  # В этом примере директория с ролью находится вместе с файлом плейбука
+  roles:
+    - grafana
+      # Тут тоже можно при необходимости объявлять переменные для роли
+      # vars:
+      #   foo: "bar"

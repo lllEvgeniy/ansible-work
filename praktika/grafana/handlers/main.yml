@@ -1,0 +1,12 @@
+---
+# handlers file for grafana
+- name: restart grafana
+  systemd_service:
+    name: grafana-server
+    state: restarted
+
+- name: Enable and start Grafana service
+  systemd_service:
+    name: grafana-server
+    state: started
+    enabled: yes

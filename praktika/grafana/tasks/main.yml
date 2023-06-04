@@ -1,0 +1,33 @@
+---
+# tasks file for grafana
+- name: Grafana installing
+  # Блок с установкой Grafana
+  block:
+    # Это задание с проверкой при желании можно удалить. Модуль apt идемпотентен, но такая проверка работает быстрее
+    - name: Check if Grafana installed
+      command: which grafana-server
+      ignore_errors: true
+      register: grafana_installed
+
+    - name: Install Grafana package
+      apt:
+        update_cache: yes
+        deb: https://dl.grafana.com/oss/release/grafana_{{ grafana_version }}_amd64.deb
+      when: grafana_installed.rc != 0 and ansible_os_family == "Debian"
+  # Если что-то пошло не так, уведомляйте об ошибке
+  rescue:
+    - name: Install error
+      debug:
+        msg: "Grafana installing error"
+
+# Дальше идёт обычное выполнение плейбука. При желании можно описать директиву always
+- name: Template Grafana config
+  template:
+    src: templates/grafana.ini.j2
+    dest: /etc/grafana/grafana.ini
+    owner: root
+    group: grafana
+    mode: '0640'
+  notify:
+    - restart grafana
+    - Enable and start Grafana service

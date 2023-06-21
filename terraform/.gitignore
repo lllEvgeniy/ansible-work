@@ -1,0 +1,13 @@
+# Local Terraform — do not commit
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.key
+authorized_key.json
+*.key.json
+123.sh
+*.tgz
+.terraform.tfstate.lock.info

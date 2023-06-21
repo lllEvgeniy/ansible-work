@@ -1,0 +1,10 @@
+.terraform
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+.key
+authorized_key.json
+*.key.json
+.terraform.tfstate.lock.info
